@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aiteach.back.Mapper.StudentMapper">
+    <insert id="saveCheckOneOverview" useGeneratedKeys="true" keyProperty="id">
+        insert into overview (summary, solution_id, student_id, create_time, answer) values (#{summary}, #{solutionId}, #{studentId}, #{createTime}, #{answer})
+    </insert>
+    <insert id="saveCheckOneEvaluation">
+        insert into evaluation (type, score, result, explanation, overview_id, create_time) values
+        <foreach collection="evaluations" item="evaluation" separator=",">
+            (#{evaluation.type}, #{evaluation.score}, #{evaluation.result}, #{evaluation.explanation}, #{evaluation.overviewId}, #{evaluation.createTime})
+        </foreach>
+    </insert>
+    <insert id="saveConclusion">
+        insert into conclusion (summary, student_id, teacher_id, create_time) values (#{summary}, #{studentId}, #{teacherId}, #{createTime})
+    </insert>
+
+    <select id="queryCourse" resultType="com.aiteach.back.Entity.Vo.Course">
+        select f.tid id, p.username teacher, f.name course, f.position from people p, (select c.name, c.teacher_id tid, c.position from course c, (select course_id cid from course_student where student_id = #{id}) cs where id = cs.cid) f where p.id = f.tid;
+    </select>
+    <resultMap id="CheckOne" type="com.aiteach.back.Entity.Vo.AutoCheckOneResponse">
+        <result column="summary" property="summary"/>
+        <result column="answer" property="answer"/>
+        <collection property="score_result" ofType="com.aiteach.back.Entity.Vo.ExerciseAnalysis">
+            <id column="id" property="id"/>
+            <result column="type" property="type"/>
+            <result column="score" property="score"/>
+            <result column="result" property="result"/>
+            <result column="explanation" property="explanation"/>
+        </collection>
+    </resultMap>
+    <select id="getCheckOneList" resultMap="CheckOne">
+        select o.summary summary, e.type type, e.score score, e.result result, e.explanation explanation from overview o, evaluation e where o.id = e.overview_id and o.solution_id = #{id}
+    </select>
+    <select id="getCheckOne" resultMap="CheckOne">
+        select o.summary summary, o.answer answer, e.id id, e.type type, e.score score, e.result result, e.explanation explanation from overview o inner join evaluation e on o.id = e.overview_id where o.solution_id = #{solutionId} and o.student_id = #{studentId}
+    </select>
+    <select id="getPracticeConclusion" resultType="java.lang.String">
+        select summary from conclusion where student_id = #{studentId} and teacher_id = #{teacherId}
+    </select>
+</mapper>

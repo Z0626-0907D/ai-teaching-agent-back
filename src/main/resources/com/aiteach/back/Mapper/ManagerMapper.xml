@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aiteach.back.Mapper.ManagerMapper">
+    <insert id="addPeople">
+        insert into people (username, name, department, status, password, phone, identity, create_time, update_time) values (#{username}, #{name}, #{department}, #{status}, #{password}, #{phone}, #{identity}, #{createTime}, #{updateTime})
+    </insert>
+    <insert id="addRecord">
+        insert into record (type, create_time) values (#{type}, #{createTime})
+    </insert>
+    <insert id="addOpinion">
+        insert into opinion(identity, status, user_id, title, content, create_time) values (#{identity}, #{status}, #{userId}, #{title}, #{content}, #{createTime})
+    </insert>
+    <update id="updatePeople">
+        update people
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="department != null">department = #{department},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="identity != null">identity = #{identity},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        where id = #{id}
+    </update>
+    <update id="updateOpinionStatus">
+        update opinion
+        <set>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deletePeople">
+        delete from people where phone = #{phone}
+    </delete>
+    <delete id="deleteOpinion">
+        delete from opinion where status = #{status}
+    </delete>
+    <select id="queryPeopleAll" resultType="com.aiteach.back.Entity.People">
+        select * from people
+        <where>
+            <if test="identity != null">
+                and identity = #{identity}
+            </if>
+        </where>
+    </select>
+    <select id="queryPeopleOne" resultType="com.aiteach.back.Entity.People">
+        select * from people where id = #{id}
+    </select>
+
+    <select id="countRecord" resultType="java.lang.Long">
+        select count(*) from record
+        <where>
+            <if test="beginTime != null and endTime !=null">
+                create_time between #{beginTime} and #{endTime}
+            </if>
+            <if test="type != null">
+                and type = #{type}
+            </if>
+        </where>
+    </select>
+    <select id="getIdentityByUserId" resultType="java.lang.Integer">
+        select identity from people where id = #{userId}
+    </select>
+    <select id="getOpinionList" resultType="com.aiteach.back.Entity.Opinion">
+        select o.*, p.name as userName, p.department as department from opinion o left join people p on o.user_id = p.id
+        <where>
+            <if test="identity != null">
+                and o.identity = #{identity}
+            </if>
+            <if test="beginTime != null and endTime !=null">
+                and o.create_time between #{beginTime} and #{endTime}
+            </if>
+        </where>
+    </select>
+    <select id="getOpinionStatus" resultType="java.lang.Integer">
+        select status from opinion where id = #{id}
+    </select>
+</mapper>

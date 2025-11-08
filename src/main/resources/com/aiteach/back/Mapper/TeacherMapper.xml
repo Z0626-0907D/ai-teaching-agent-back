@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aiteach.back.Mapper.TeacherMapper">
+
+    <insert id="saveTeachingDesign">
+        insert into teachcontent(content, description, title, create_time, teacher_id)
+        values (#{content}, #{description}, #{title}, #{createTime}, #{teacherId})
+    </insert>
+    <insert id="saveKbname">
+        insert into kbname(db_name, create_time, teacher_id) values (#{dbName}, #{createTime}, #{teacherId})
+    </insert>
+    <insert id="saveExamSolution" useGeneratedKeys="true" keyProperty="id">
+        insert into solution(answer, exam_title, create_time, teacher_id, teachcontent_id) values (#{answer}, #{examTitle}, #{createTime}, #{teacherId}, #{teachcontentId})
+    </insert>
+    <insert id="saveExamQuestion">
+        insert into question(content, type, solution_id, create_time, max_score) values
+        <foreach collection="questions" item="question" separator=",">
+            (#{question.content}, #{question.type}, #{question.solutionId}, #{question.createTime}, #{question.maxScore})
+        </foreach>
+    </insert>
+    <insert id="saveCheckAll">
+        insert into condense(summary, solution_id, create_time) values (#{summary}, #{solutionId}, #{createTime})
+    </insert>
+    <update id="postExam">
+        update solution set status = 1 where id = #{id}
+    </update>
+    <update id="updateExamStatus">
+        update solution set exam_status = 1 where id = #{id}
+    </update>
+    <update id="updateCloseStatus">
+        update solution set close_status = 1 where id = #{id}
+    </update>
+    <update id="updateExamStudent">
+        update solution set exam_student = #{examStudent} where id = #{id}
+    </update>
+    <delete id="deleteKbname">
+        delete from kbname where id = #{id}
+    </delete>
+    <delete id="deleteTeachingDesign">
+        delete from teachcontent where id = #{id}
+    </delete>
+    <select id="queryContentById" resultType="java.lang.String">
+        select content from teachcontent where id = #{id}
+    </select>
+    <select id="queryTeachingDesignList" resultType="com.aiteach.back.Entity.TeachContent">
+        select * from teachcontent where teacher_id = #{id}
+    </select>
+    <select id="queryTeachingDesign" resultType="com.aiteach.back.Entity.TeachContent">
+        select * from teachcontent where title = #{title} and teacher_id = #{teacherId}
+    </select>
+    <select id="queryKbname" resultType="com.aiteach.back.Entity.KbName">
+        select * from kbname where teacher_id = #{id}
+    </select>
+    <select id="queryTeachContentList" resultType="java.lang.String">
+        select title from teachcontent where teacher_id = #{id}
+    </select>
+    <resultMap id="Assignment" type="com.aiteach.back.Entity.Vo.CreateQaResponse">
+        <id column="id" property="id"/>
+        <result column="answer" property="answer"/>
+        <result column="exam_title" property="examTitle"/>
+        <result column="create_time" property="createTime"/>
+        <result column="exam_status" property="examStatus"/>
+        <result column="close_status" property="closeStatus"/>
+        <result column="exam_student" property="examStudent"/>
+        <collection property="questions" ofType="com.aiteach.back.Entity.Vo.Problem">
+            <result column="content" property="content"/>
+            <result column="type" property="type"/>
+            <result column="max_score" property="max_score"/>
+        </collection>
+    </resultMap>
+    <select id="queryAssignmentList" resultMap="Assignment">
+        select s.answer answer, s.exam_title exam_title, s.create_time create_time, s.id id, s.close_status close_status, q.content content, q.type type, q.max_score max_score from question q, solution s where q.solution_id = s.id and s.teacher_id = #{id}
+    </select>
+    <select id="getExamStatus" resultType="java.lang.Integer">
+        select status from solution where id = #{id}
+    </select>
+    <select id="queryPartialExamList" resultMap="Assignment">
+        select s.answer answer, s.exam_title exam_title, s.create_time create_time, s.id id, s.exam_status exam_status, s.close_status close_status, s.exam_student exam_student, q.content content, q.type type, q.max_score max_score from question q, solution s where q.solution_id = s.id and s.teacher_id = #{id} and s.status = 1
+    </select>
+    <select id="queryContentByTitle" resultType="java.lang.String">
+        select content from teachcontent where title = #{title} and teacher_id = #{teacherId}
+    </select>
+    <select id="getQuestionsOne" resultType="com.aiteach.back.Entity.Vo.Problem">
+        select content,type,max_score from question where solution_id = #{id}
+    </select>
+    <select id="getTeachcontentIdById" resultType="java.lang.Integer">
+        select teachcontent_id from solution where id = #{id}
+    </select>
+    <select id="getSubject" resultType="java.lang.String">
+        select name from course where teacher_id = #{teacherId}
+    </select>
+    <select id="queryStudent" resultType="com.aiteach.back.Entity.People">
+        select * from people p, (select cs.student_id student_id from course c, course_student cs where c.id = cs.course_id and c.teacher_id = #{id}) t where p.id = t.student_id;
+    </select>
+    <select id="countStudent" resultType="java.lang.Integer">
+        select count(*) from course c, course_student cs where c.teacher_id = #{teacherId} and cs.course_id = c.id
+    </select>
+    <select id="getCheckAll" resultType="java.lang.String">
+        select summary from condense where solution_id = #{solutionId}
+    </select>
+    <select id="countSubmit" resultType="java.lang.Integer">
+        select count(*) from overview where solution_id = #{solutionId}
+    </select>
+    <select id="countScorePartial" resultType="java.lang.Integer">
+        select sum(score) from evaluation e, overview o where e.overview_id = o.id and o.solution_id = #{solutionId}
+    </select>
+    <select id="countScoreAll" resultType="java.lang.Integer">
+        select sum(max_score) from question where solution_id = #{solutionId}
+    </select>
+    <select id="countPass" resultType="java.lang.Integer">
+        select count(*) from (select count(*) from evaluation e, overview o where e.overview_id = o.id and o.solution_id = #{solutionId} group by e.overview_id having sum(e.score) &gt;= #{averageScore}) eo
+    </select>
+    <select id="countScoreAllList" resultType="java.lang.Integer">
+        select max_score*#{total} from question where solution_id = #{solutionId}
+    </select>
+    <select id="countScoreOneList" resultType="java.lang.String">
+        select group_concat(score order by eo.id) from (select e.id, e.score score, e.overview_id overview_id from evaluation e, overview o where e.overview_id = o.id and o.solution_id = #{solutionId}) eo group by eo.overview_id
+    </select>
+    <select id="getExamStudent" resultType="java.lang.String">
+        select exam_student from solution where id = #{id}
+    </select>
+    <select id="getList" resultMap="Assignment">
+        select s.id id, s.answer answer, q.content content, q.type type, q.max_score max_score from question q, solution s where q.solution_id = s.id and s.id = #{id}
+    </select>
+</mapper>
